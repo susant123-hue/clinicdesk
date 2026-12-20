@@ -3,30 +3,49 @@
 
 ClinicDesk is a Django-based appointment booking application for a small clinic.
 
-## Features
-- Patient management
-- Doctor management
-- Appointment booking
+## Technologies Used
+- Python 3.13
+- Django 5.2
+- SQLite
+- Git and GitHub
 
-## Installation
+## Requirements
+- Python 3.12 or newer
+- pip
 
-1. Clone this repository.
-2. Create a virtual environment:
+## Installation and Setup
 
-   python -m venv .venv
+### 1. Clone the repository
 
-3. Activate it:
+git clone https://github.com/susant123-hue/clinicdesk.git
 
-   .venv\Scripts\activate
+cd clinicdesk
 
-4. Install dependencies:
+### 2. Create virtual environment
 
-   pip install -r requirements.txt
+python -m venv .venv
 
-5. Apply migrations:
+### 3. Activate virtual environment (Windows)
 
-   python manage.py migrate
+.venv\Scripts\activate
 
-6. Run the server:
+### 4. Install dependencies
 
-   python manage.py runserver
+pip install -r requirements.txt
+
+### 5. Run database migrations
+
+python manage.py migrate
+
+### 6. Start development server
+
+python manage.py runserver
+
+Open http://127.0.0.1:8000 in your browser.
+
+## Project Purpose
+
+This project is developed as part of a Django developer internship.
+
+All practice data must be fictional.
+
