@@ -1,28 +1,23 @@
-
 """
 Django settings for ClinicDesk.
 """
 
 from pathlib import Path
+
 import environ
 
 # Base directory
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Environment configuration
-env = environ.Env(
-    DEBUG=(bool, False)
-)
+env = environ.Env(DEBUG=(bool, False))
 
 # Load variables from .env
 environ.Env.read_env(BASE_DIR / ".env")
 
 # Security settings
 # Always provide a real SECRET_KEY through .env in production.
-SECRET_KEY = env(
-    "SECRET_KEY",
-    default="django-insecure-development-only-fallback-change-this"
-)
+SECRET_KEY = env("SECRET_KEY", default="django-insecure-development-only-fallback-change-this")
 
 DEBUG = env("DEBUG")
 

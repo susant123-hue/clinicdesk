@@ -274,3 +274,83 @@ clinicdesk/
 
 This project is developed as part of a Django developer internship.
 All practice data must be fictional.
+
+## PostgreSQL Development Database
+
+ClinicDesk uses PostgreSQL 17 through Docker Compose.
+
+### 1. Configure environment variables
+
+If `.env` does not exist, create it:
+
+    Copy-Item .env.example .env
+
+Configure the following variables in `.env` using your own local credentials:
+
+    POSTGRES_DB=clinicdesk
+    POSTGRES_USER=clinicdesk
+    POSTGRES_PASSWORD=your-local-password
+    DATABASE_URL=postgresql://clinicdesk:your-local-password@127.0.0.1:5432/clinicdesk
+
+Use matching credentials in both PostgreSQL and DATABASE_URL.
+
+Never commit `.env` or expose its secrets.
+
+### 2. Start PostgreSQL
+
+    docker compose up -d
+    docker compose ps
+
+Wait until the database status is healthy.
+
+### 3. Install dependencies
+
+    python -m pip install -r requirements-dev.txt
+
+### 4. Apply migrations
+
+    python manage.py migrate
+
+### 5. Run automated tests
+
+    pytest
+
+The test suite uses PostgreSQL through DATABASE_URL.
+
+### 6. Inspect the custom user table
+
+    docker compose exec -T db psql -U clinicdesk -d clinicdesk --pset=pager=off -c "\d accounts_user"
+
+The case-insensitive unique email index is:
+
+    accounts_user_email_ci_unique UNIQUE, btree (lower(email::text))
+
+### 7. Test the health endpoint
+
+Start the development server:
+
+    python manage.py runserver
+
+Open http://127.0.0.1:8000/healthz/
+
+A successful database connection returns HTTP 200:
+
+    {"status": "ok"}
+
+A database failure returns HTTP 503:
+
+    {"status": "error"}
+
+The endpoint does not expose exception details and disables response caching.
+
+### 8. Stop PostgreSQL
+
+Stop containers while preserving database data:
+
+    docker compose down
+
+To also delete the local database volume:
+
+    docker compose down -v
+
+Warning: Removing the volume permanently deletes the local PostgreSQL data.
