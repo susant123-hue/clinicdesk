@@ -47,24 +47,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
-  services:
-  postgres:
-    image: postgres:17
-    env:
-      POSTGRES_DB: clinicdesk
-      POSTGRES_USER: clinicdesk
-      POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
-    ports:
-      - 5432:5432
-    options: >-
-      --health-cmd "pg_isready -U clinicdesk -d clinicdesk"
-      --health-interval 5s
-      --health-timeout 5s
-      --health-retries 10
-      --health-start-period 10s
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: clinicdesk
+          POSTGRES_USER: clinicdesk
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U clinicdesk -d clinicdesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
 
-    
-     
     env:
       SECRET_KEY: ${{ secrets.CI_SECRET_KEY }}
       DATABASE_URL: postgresql://clinicdesk:${{ secrets.CI_POSTGRES_PASSWORD }}@127.0.0.1:5432/clinicdesk
