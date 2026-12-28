@@ -1,7 +1,6 @@
-
 import calendar
 import re
-from datetime import date
+from datetime import date, datetime, time, timedelta
 
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
@@ -168,3 +167,120 @@ class Patient(models.Model):
 
     def __str__(self):
         return self.full_name
+
+
+class WeeklySchedule(models.Model):
+    class Weekday(models.IntegerChoices):
+        MONDAY = 0, "Monday"
+        TUESDAY = 1, "Tuesday"
+        WEDNESDAY = 2, "Wednesday"
+        THURSDAY = 3, "Thursday"
+        FRIDAY = 4, "Friday"
+        SATURDAY = 5, "Saturday"
+        SUNDAY = 6, "Sunday"
+
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.CASCADE,
+        related_name="weekly_schedules",
+    )
+    weekday = models.IntegerField(choices=Weekday.choices)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    slot_length_minutes = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["weekday", "start_time"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(end_time__gt=models.F("start_time")),
+                name="clinic_schedule_end_after_start",
+            ),
+            models.CheckConstraint(
+                condition=Q(slot_length_minutes__in=[10, 15, 20, 30]),
+                name="clinic_schedule_valid_slot_length",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(start_time__gte=time(6, 0))
+                    & Q(end_time__lte=time(21, 0))
+                ),
+                name="clinic_schedule_hours_range",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if not self.start_time or not self.end_time:
+            return
+
+        if not self.slot_length_minutes:
+            return
+
+        if self.end_time <= self.start_time:
+            return
+
+        start = datetime.combine(date.min, self.start_time)
+        end = datetime.combine(date.min, self.end_time)
+
+        duration = end - start
+        slot_duration = timedelta(minutes=self.slot_length_minutes)
+
+        if duration % slot_duration:
+            raise ValidationError(
+                {
+                    "slot_length_minutes": (
+                        "Working hours must contain a whole number of slots."
+                    )
+                }
+            )
+
+        if self.doctor_id is None or self.weekday is None:
+            return
+
+        overlapping = WeeklySchedule.objects.filter(
+            doctor_id=self.doctor_id,
+            weekday=self.weekday,
+            start_time__lt=self.end_time,
+            end_time__gt=self.start_time,
+        ).exclude(pk=self.pk)
+
+        if overlapping.exists():
+            raise ValidationError(
+                "This schedule overlaps another schedule for this doctor."
+            )
+
+    def __str__(self):
+        return (
+            f"{self.doctor} - "
+            f"{self.get_weekday_display()} "
+            f"{self.start_time}-{self.end_time}"
+        )
+
+
+class TimeOff(models.Model):
+    doctor = models.ForeignKey(
+        Doctor,
+        on_delete=models.CASCADE,
+        related_name="time_off_periods",
+    )
+    first_date = models.DateField()
+    last_date = models.DateField()
+    reason = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["first_date"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(last_date__gte=models.F("first_date")),
+                name="clinic_timeoff_valid_date_range",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.doctor} - "
+            f"{self.first_date} to {self.last_date}"
+        )
+

@@ -1,10 +1,16 @@
-
 import uuid
+from datetime import time, timedelta
 
 import factory
 
 from accounts.tests.factories import UserFactory
-from clinic.models import Department, Doctor, Patient
+from clinic.models import (
+    Department,
+    Doctor,
+    Patient,
+    WeeklySchedule,
+    TimeOff,
+)
 
 
 class DepartmentFactory(factory.django.DjangoModelFactory):
@@ -51,3 +57,28 @@ class PatientFactory(factory.django.DjangoModelFactory):
         maximum_age=80,
     )
     sex = Patient.Sex.MALE
+
+
+class WeeklyScheduleFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = WeeklySchedule
+
+    doctor = factory.SubFactory(DoctorFactory)
+    weekday = WeeklySchedule.Weekday.MONDAY
+    start_time = time(9, 0)
+    end_time = time(12, 0)
+    slot_length_minutes = 15
+
+
+class TimeOffFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = TimeOff
+
+    doctor = factory.SubFactory(DoctorFactory)
+    first_date = factory.Faker("future_date")
+    last_date = factory.LazyAttribute(
+        lambda obj: obj.first_date + timedelta(days=2)
+    )
+    reason = "Annual leave"
+
+
