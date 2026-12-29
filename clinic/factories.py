@@ -3,15 +3,17 @@ from datetime import time, timedelta
 
 import factory
 
+from django.utils import timezone
+
 from accounts.tests.factories import UserFactory
 from clinic.models import (
+    Appointment,
     Department,
     Doctor,
     Patient,
     WeeklySchedule,
     TimeOff,
 )
-
 
 class DepartmentFactory(factory.django.DjangoModelFactory):
     class Meta:
@@ -80,5 +82,21 @@ class TimeOffFactory(factory.django.DjangoModelFactory):
         lambda obj: obj.first_date + timedelta(days=2)
     )
     reason = "Annual leave"
+
+class AppointmentFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Appointment
+
+    patient = factory.SubFactory(PatientFactory)
+    doctor = factory.SubFactory(DoctorFactory)
+    start = factory.LazyFunction(
+        lambda: timezone.now() + timedelta(days=1)
+    )
+    end = factory.LazyAttribute(
+        lambda obj: obj.start + timedelta(minutes=30)
+    )
+    status = Appointment.Status.BOOKED
+    reason = "General consultation"
+    created_by = None
 
 

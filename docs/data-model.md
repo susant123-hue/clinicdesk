@@ -122,3 +122,7 @@ erDiagram
 The final three relationships and their deletion policies describe planned models.
 
 
+# Appointment Data Model
+The Appointment model connects a patient with a doctor for a specific time period. Each appointment stores its start and end times, status, reason, creator, and timestamps. The database enforces that the end time must be later than the start time and prevents overlapping active appointments for the same doctor or patient. Appointment intervals use the half-open `[start, end)` convention, which allows one appointment to begin exactly when another ends. A Python pre-save validation check alone is insufficient because two concurrent requests could both check availability before either appointment is saved. It can also be bypassed by operations such as bulk inserts or direct database queries. PostgreSQL exclusion constraints enforce these rules atomically at the database level, protecting appointment integrity regardless of which application process creates the record. Cancelled appointments are excluded from the overlap constraints so their time can be booked again.
+
+
