@@ -1,5 +1,5 @@
-
 from datetime import datetime, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -27,6 +27,21 @@ def test_database_rejects_overlapping_appointments_for_same_doctor():
             start=appointment.start + timedelta(minutes=10),
             end=appointment.end + timedelta(minutes=40),
         )
+
+
+def test_appointment_fee_is_preserved_when_doctor_fee_changes():
+    appointment = AppointmentFactory()
+    appointment.refresh_from_db()
+
+    original_fee = appointment.fee_at_booking
+
+    appointment.doctor.consultation_fee = Decimal("750.00")
+    appointment.doctor.save(update_fields=["consultation_fee"])
+
+    appointment.refresh_from_db()
+
+    assert appointment.fee_at_booking == original_fee
+    assert appointment.fee_at_booking == Decimal("500.00")
 
 
 def test_database_allows_appointments_that_touch():

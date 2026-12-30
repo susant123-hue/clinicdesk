@@ -1,4 +1,3 @@
-
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -121,7 +120,6 @@ def test_patient_save_rejects_invalid_phone():
 # Patient identity uniqueness tests
 # --------------------------------------------------
 
-
 def test_patient_identity_is_case_insensitive_unique():
     Patient.objects.create(
         full_name="Susant Poudel",
@@ -140,13 +138,34 @@ def test_patient_identity_is_case_insensitive_unique():
 
 
 # --------------------------------------------------
+# Patient record number tests
+# --------------------------------------------------
+
+
+def test_patient_record_numbers_are_unique_and_formatted():
+    patient1 = PatientFactory()
+    patient2 = PatientFactory()
+
+    assert patient1.record_number.startswith("CD-")
+    assert len(patient1.record_number) == 9
+    assert patient1.record_number[3:].isdigit()
+
+    assert patient2.record_number.startswith("CD-")
+    assert len(patient2.record_number) == 9
+    assert patient2.record_number[3:].isdigit()
+
+    assert patient1.record_number != patient2.record_number
+
+
+# --------------------------------------------------
 # Patient date-of-birth validation tests
 # --------------------------------------------------
 
 
 def test_patient_rejects_future_date_of_birth():
     patient = PatientFactory.build(
-        date_of_birth=date.today() + timedelta(days=1)
+        record_number="CD-999997",
+        date_of_birth=date.today() + timedelta(days=1),
     )
 
     with pytest.raises(ValidationError):
@@ -155,7 +174,8 @@ def test_patient_rejects_future_date_of_birth():
 
 def test_patient_rejects_age_over_120_years():
     patient = PatientFactory.build(
-        date_of_birth=date(1800, 1, 1)
+        record_number="CD-999998",
+        date_of_birth=date(1800, 1, 1),
     )
 
     with pytest.raises(ValidationError):
@@ -164,7 +184,8 @@ def test_patient_rejects_age_over_120_years():
 
 def test_patient_accepts_valid_date_of_birth():
     patient = PatientFactory.build(
-        date_of_birth=date(1998, 5, 10)
+        record_number="CD-999999",
+        date_of_birth=date(1998, 5, 10),
     )
 
     patient.full_clean()
@@ -183,3 +204,4 @@ def test_all_clinic_factories_create_records():
     assert department.pk is not None
     assert doctor.pk is not None
     assert patient.pk is not None
+    assert patient.record_number is not None

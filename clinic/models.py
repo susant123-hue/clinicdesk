@@ -8,7 +8,7 @@ from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
-from django.db import models
+from django.db import connections, models
 from django.db.models import F, Func, Q, Value
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -109,6 +109,13 @@ class Patient(models.Model):
         related_name="patient_profile",
     )
     full_name = models.CharField(max_length=255)
+
+    # Store the formatted patient-facing identifier as text.
+    record_number = models.CharField(
+        max_length=9,
+        unique=True,
+    )
+
     phone = models.CharField(
         max_length=10,
         validators=[
@@ -165,6 +172,21 @@ class Patient(models.Model):
     def save(self, *args, **kwargs):
         if self.phone:
             self.phone = normalise_phone(self.phone)
+
+        # PostgreSQL sequences allocate distinct values safely
+        # when multiple receptionists register patients concurrently.
+        if self._state.adding and not self.record_number:
+            database = kwargs.get("using") or self._state.db or "default"
+
+            with connections[database].cursor() as cursor:
+                cursor.execute(
+                    "SELECT nextval("
+                    "'clinic_patient_record_number_seq'::regclass"
+                    ")"
+                )
+                next_number = cursor.fetchone()[0]
+
+            self.record_number = f"CD-{next_number:06d}"
 
         super().save(*args, **kwargs)
 
@@ -343,6 +365,13 @@ class Appointment(models.Model):
     )
     start = models.DateTimeField()
     end = models.DateTimeField()
+
+    # Preserve the doctor's consultation fee at booking time.
+    fee_at_booking = models.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+    )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -415,6 +444,12 @@ class Appointment(models.Model):
                 name="clinic_appt_patient_start_idx",
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.fee_at_booking is None:
+            self.fee_at_booking = self.doctor.consultation_fee
+
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return (
